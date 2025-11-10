@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karaoke Prototype</title>
+  <style>
+    body {
+      font-family: "Helvetica Neue", sans-serif;
+      background-color: #0d0d0d;
+      color: #fff;
+      text-align: center;
+      padding-top: 80px;
+    }
+    .lyrics {
+      font-size: 2em;
+      letter-spacing: 0.05em;
+      transition: color 0.2s;
+    }
+    .word {
+      opacity: 0.4;
+      margin: 0 4px;
+      transition: opacity 0.2s ease;
+    }
+    .highlight {
+      opacity: 1;
+      color: #ffb84d;
+      text-shadow: 0 0 10px #ffb84d;
+    }
+    button {
+      margin-top: 40px;
+      padding: 10px 20px;
+      font-size: 1em;
+      background: #ffb84d;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    audio {
+      margin-top: 20px;
+      width: 80%;
+    }
+  </style>
+</head>
+<body>
+  <h2>🎤 Fly Me to the Moon (Yoko Takahashi)</h2>
+  <audio id="audio" controls>
+    <source src="02. Yoko Takahashi - Fly Me to the Moon (4 Beat version).flac" type="audio/flac">
+    Your browser does not support the audio element.
+  </audio>
+
+  <div class="lyrics" id="lyrics"></div>
+  <button id="startBtn">Start Karaoke</button>
+
+  <script>
+    // Lyrics timing: shifted +25 seconds
+    const offset = 26.0; 
+    const lyricsData = [
+      { word: "Fly", time: offset + 0.00 },
+      { word: "me", time: offset + 0.48 },
+      { word: "to", time: offset + 0.82 },
+      { word: "the", time: offset + 1.15 },
+      { word: "moon", time: offset + 1.60 },
+      { word: "Let", time: offset + 3.10 },
+      { word: "me", time: offset + 3.55 },
+      { word: "play", time: offset + 3.90 },
+      { word: "among", time: offset + 4.40 },
+      { word: "the", time: offset + 4.95 },
+      { word: "stars", time: offset + 5.35 }
+    ];
+
+    const lyricsContainer = document.getElementById("lyrics");
+    lyricsData.forEach((w, i) => {
+      const span = document.createElement("span");
+      span.textContent = w.word;
+      span.classList.add("word");
+      span.id = "word-" + i;
+      lyricsContainer.appendChild(span);
+    });
+
+    const audio = document.getElementById("audio");
+    const startBtn = document.getElementById("startBtn");
+    let currentIndex = 0;
+    let running = false;
+    let animationFrameId = null;
+
+    // 根据当前时间找到应该高亮的词索引
+    function findCurrentWordIndex(currentTime) {
+      for (let i = lyricsData.length - 1; i >= 0; i--) {
+        if (currentTime >= lyricsData[i].time) {
+          return i;
+        }
+      }
+      return -1; // 如果还没到第一个词的时间，返回-1
+    }
+
+    // 更新歌词高亮显示
+    function updateLyricsHighlight(index) {
+      document.querySelectorAll(".word").forEach(w => w.classList.remove("highlight"));
+      if (index >= 0 && index < lyricsData.length) {
+        document.getElementById("word-" + index).classList.add("highlight");
+      }
+      currentIndex = index + 1; // 设置为下一个要检查的索引
+    }
+
+    // 启动更新循环
+    function startUpdate() {
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+      }
+      function update() {
+        if (!audio.paused && !audio.ended) {
+          const t = audio.currentTime;
+          if (currentIndex < lyricsData.length && t >= lyricsData[currentIndex].time) {
+            document.querySelectorAll(".word").forEach(w => w.classList.remove("highlight"));
+            document.getElementById("word-" + currentIndex).classList.add("highlight");
+            currentIndex++;
+          }
+          animationFrameId = requestAnimationFrame(update);
+        }
+      }
+      update();
+    }
+
+    startBtn.addEventListener("click", () => {
+      if (!running) {
+        running = true;
+        audio.currentTime = 0;
+        currentIndex = 0;
+        updateLyricsHighlight(-1); // 清除所有高亮
+        audio.play();
+        startUpdate();
+      }
+    });
+
+    // 当用户拖动进度条时，重新映射歌词
+    audio.addEventListener("seeked", () => {
+      if (running) {
+        const t = audio.currentTime;
+        const newIndex = findCurrentWordIndex(t);
+        updateLyricsHighlight(newIndex);
+        // 如果音频正在播放，重新启动更新循环
+        if (!audio.paused && !audio.ended) {
+          startUpdate();
+        }
+      }
+    });
+
+    // 当音频开始播放时，重新启动更新循环
+    audio.addEventListener("play", () => {
+      if (running) {
+        const t = audio.currentTime;
+        const newIndex = findCurrentWordIndex(t);
+        updateLyricsHighlight(newIndex);
+        startUpdate();
+      }
+    });
+  </script>
+</body>
+</html>

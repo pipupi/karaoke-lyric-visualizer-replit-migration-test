@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karaoke Prototype</title>
+  <style>
+    body {
+      font-family: "Helvetica Neue", sans-serif;
+      background-color: #0d0d0d;
+      color: #fff;
+      text-align: center;
+      padding-top: 80px;
+    }
+    .lyrics {
+      font-size: 2em;
+      letter-spacing: 0.05em;
+      transition: color 0.2s;
+    }
+    .word {
+      opacity: 0.4;
+      margin: 0 4px;
+      transition: opacity 0.2s ease;
+    }
+    .highlight {
+      opacity: 1;
+      color: #ffb84d;
+      text-shadow: 0 0 10px #ffb84d;
+    }
+    button {
+      margin-top: 40px;
+      padding: 10px 20px;
+      font-size: 1em;
+      background: #ffb84d;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 10px;
+    }
+    audio {
+      margin-top: 20px;
+      width: 80%;
+    }
+    .pitch-info {
+      margin-top: 20px;
+      font-size: 1.2em;
+      color: #ffb84d;
+    }
+    .mic-status {
+      margin-top: 10px;
+      font-size: 0.9em;
+      opacity: 0.7;
+    }
+    .font-upload {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(255, 184, 77, 0.1);
+      border-radius: 8px;
+      display: inline-block;
+    }
+    .font-upload input[type="file"] {
+      margin: 10px;
+      color: #fff;
+    }
+    .font-status {
+      margin-top: 10px;
+      font-size: 0.9em;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <h2>🎤 Fly Me to the Moon (Yoko Takahashi)</h2>
+  <audio id="audio" controls>
+    <source src="02. Yoko Takahashi - Fly Me to the Moon (4 Beat version).flac" type="audio/flac">
+    Your browser does not support the audio element.
+  </audio>
+
+  <div class="lyrics" id="lyrics"></div>
+  <button id="startBtn">Start Karaoke</button>
+  <button id="micBtn">启用麦克风</button>
+  <div class="mic-status" id="micStatus">麦克风未启用</div>
+  <div class="pitch-info" id="pitchInfo"></div>
+  
+  <div class="font-upload">
+    <label for="fontFile">上传字体文件 (.ttf, .otf, .woff, .woff2):</label>
+    <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" />
+    <div class="font-status" id="fontStatus">未上传字体</div>
+  </div>
+
+  <script>
+    // Lyrics timing: shifted +25 seconds
+    const offset = 26.0; 
+    const lyricsData = [
+  { word: "Fly", time: offset + 0.00 },
+  { word: "me", time: offset + 0.45 },
+  { word: "to", time: offset + 0.75 },
+  { word: "the", time: offset + 1.00 },
+  { word: "moon", time: offset + 1.40 },
+  { word: "and", time: offset + 2.80 },
+  { word: "let", time: offset + 3.00 },
+  { word: "me", time: offset + 3.30 },
+  { word: "play", time: offset + 3.65 },
+  { word: "among", time: offset + 4.10 },
+  { word: "the", time: offset + 4.50 },
+  { word: "stars", time: offset + 4.90 },
+  { word: "Let", time: offset + 6.30 },
+  { word: "me", time: offset + 6.60 },
+  { word: "see", time: offset + 6.85 },
+  { word: "what", time: offset + 7.20 },
+  { word: "spring", time: offset + 7.55 },
+  { word: "is", time: offset + 8.05 },
+  { word: "like", time: offset + 8.35 },
+  { word: "on", time: offset + 8.60 },
+  { word: "Jupiter", time: offset + 9.15 },
+  { word: "and", time: offset + 10.00 },
+  { word: "Mars", time: offset + 10.45 },
+  { word: "In", time: offset + 12.00 },
+  { word: "other", time: offset + 12.35 },
+  { word: "words", time: offset + 12.80 },
+  { word: "hold", time: offset + 13.50 },
+  { word: "my", time: offset + 13.80 },
+  { word: "hand", time: offset + 14.15 },
+  { word: "In", time: offset + 15.65 },
+  { word: "other", time: offset + 16.00 },
+  { word: "words", time: offset + 16.40 },
+  { word: "baby", time: offset + 17.10 },
+  { word: "kiss", time: offset + 17.40 },
+  { word: "me", time: offset + 17.70 },
+  { word: "Fill", time: offset + 19.10 },
+  { word: "my", time: offset + 19.35 },
+  { word: "heart", time: offset + 19.70 },
+  { word: "with", time: offset + 20.00 },
+  { word: "song", time: offset + 20.30 },
+  { word: "and", time: offset + 20.80 },
+  { word: "let", time: offset + 21.00 },
+  { word: "me", time: offset + 21.30 },
+  { word: "sing", time: offset + 21.60 },
+  { word: "forever", time: offset + 22.05 },
+  { word: "more", time: offset + 22.55 },
+  { word: "You", time: offset + 24.10 },
+  { word: "are", time: offset + 24.30 },
+  { word: "all", time: offset + 24.50 },
+  { word: "I", time: offset + 24.80 },
+  { word: "long", time: offset + 25.10 },
+  { word: "for", time: offset + 25.50 },
+  { word: "all", time: offset + 26.20 },
+  { word: "I", time: offset + 26.40 },
+  { word: "worship", time: offset + 27.00 },
+  { word: "and", time: offset + 27.35 },
+  { word: "adore", time: offset + 27.85 },
+  { word: "In", time: offset + 29.40 },
+  { word: "other", time: offset + 29.75 },
+  { word: "words", time: offset + 30.15 },
+  { word: "please", time: offset + 30.80 },
+  { word: "be", time: offset + 31.00 },
+  { word: "true", time: offset + 31.40 },
+  { word: "In", time: offset + 32.90 },
+  { word: "other", time: offset + 33.25 },
+  { word: "words", time: offset + 33.65 },
+  { word: "I", time: offset + 34.35 },
+  { word: "love", time: offset + 34.60 },
+  { word: "you", time: offset + 35.00 },
+  // Repeat of the first verse (second verse)
+  { word: "Fly", time: offset + 36.80 },
+  { word: "me", time: offset + 37.25 },
+  { word: "to", time: offset + 37.55 },
+  { word: "the", time: offset + 37.80 },
+  { word: "moon", time: offset + 38.20 },
+  { word: "and", time: offset + 39.60 },
+  { word: "let", time: offset + 39.80 },
+  { word: "me", time: offset + 40.10 },
+  { word: "play", time: offset + 40.45 },
+  { word: "among", time: offset + 40.90 },
+  { word: "the", time: offset + 41.30 },
+  { word: "stars", time: offset + 41.70 },
+  { word: "Let", time: offset + 43.10 },
+  { word: "me", time: offset + 43.40 },
+  { word: "see", time: offset + 43.65 },
+  { word: "what", time: offset + 44.00 },
+  { word: "spring", time: offset + 44.35 },
+  { word: "is", time: offset + 44.85 },
+  { word: "like", time: offset + 45.15 },
+  { word: "on", time: offset + 45.40 },
+  { word: "Jupiter", time: offset + 45.95 },
+  { word: "and", time: offset + 46.80 },
+  { word: "Mars", time: offset + 47.25 },
+  { word: "In", time: offset + 48.80 },
+  { word: "other", time: offset + 49.15 },
+  { word: "words", time: offset + 49.55 },
+  { word: "hold", time: offset + 50.25 },
+  { word: "my", time: offset + 50.55 },
+  { word: "hand", time: offset + 50.90 },
+  { word: "In", time: offset + 52.40 },
+  { word: "other", time: offset + 52.75 },
+  { word: "words", time: offset + 53.15 },
+  { word: "baby", time: offset + 53.85 },
+  { word: "kiss", time: offset + 54.15 },
+  { word: "me", time: offset + 54.45 },
+  { word: "Fill", time: offset + 55.85 },
+  { word: "my", time: offset + 56.10 },
+  { word: "heart", time: offset + 56.45 },
+  { word: "with", time: offset + 56.75 },
+  { word: "song", time: offset + 57.05 },
+  { word: "and", time: offset + 57.55 },
+  { word: "let", time: offset + 57.75 },
+  { word: "me", time: offset + 58.05 },
+  { word: "sing", time: offset + 58.35 },
+  { word: "forever", time: offset + 58.80 },
+  { word: "more", time: offset + 59.30 },
+  { word: "You", time: offset + 60.85 },
+  { word: "are", time: offset + 61.05 },
+  { word: "all", time: offset + 61.25 },
+  { word: "I", time: offset + 61.55 },
+  { word: "long", time: offset + 61.85 },
+  { word: "for", time: offset + 62.25 },
+  { word: "all", time: offset + 62.95 },
+  { word: "I", time: offset + 63.15 },
+  { word: "worship", time: offset + 63.75 },
+  { word: "and", time: offset + 64.10 },
+  { word: "adore", time: offset + 64.60 },
+  { word: "In", time: offset + 66.15 },
+  { word: "other", time: offset + 66.50 },
+  { word: "words", time: offset + 66.90 },
+  { word: "please", time: offset + 67.55 },
+  { word: "be", time: offset + 67.75 },
+  { word: "true", time: offset + 68.15 },
+  { word: "In", time: offset + 69.65 },
+  { word: "other", time: offset + 70.00 },
+  { word: "words", time: offset + 70.40 },
+  { word: "I", time: offset + 71.10 },
+  { word: "love", time: offset + 71.35 },
+  { word: "you", time: offset + 71.75 },
+  // Repeat of the "Fill my heart" section (Outro)
+  { word: "Fill", time: offset + 73.55 },
+  { word: "my", time: offset + 73.80 },
+  { word: "heart", time: offset + 74.15 },
+  { word: "with", time: offset + 74.45 },
+  { word: "song", time: offset + 74.75 },
+  { word: "and", time: offset + 75.25 },
+  { word: "let", time: offset + 75.45 },
+  { word: "me", time: offset + 75.75 },
+  { word: "sing", time: offset + 76.05 },
+  { word: "forever", time: offset + 76.50 },
+  { word: "more", time: offset + 77.00 },
+  { word: "You", time: offset + 78.55 },
+  { word: "are", time: offset + 78.75 },
+  { word: "all", time: offset + 78.95 },
+  { word: "I", time: offset + 79.25 },
+  { word: "long", time: offset + 79.55 },
+  { word: "for", time: offset + 79.95 },
+  { word: "all", time: offset + 80.65 },
+  { word: "I", time: offset + 80.85 },
+  { word: "worship", time: offset + 81.45 },
+  { word: "and", time: offset + 81.80 },
+  { word: "adore", time: offset + 82.30 },
+  { word: "In", time: offset + 83.85 },
+  { word: "other", time: offset + 84.20 },
+  { word: "words", time: offset + 84.60 },
+  { word: "please", time: offset + 85.25 },
+  { word: "be", time: offset + 85.45 },
+  { word: "true", time: offset + 85.85 },
+  { word: "In", time: offset + 87.35 },
+  { word: "other", time: offset + 87.70 },
+  { word: "words", time: offset + 88.10 },
+  { word: "I", time: offset + 88.80 },
+  { word: "love", time: offset + 89.05 },
+  { word: "you", time: offset + 89.45 },
+  { word: "In", time: offset + 91.00 },
+  { word: "other", time: offset + 91.35 },
+  { word: "words", time: offset + 91.80 },
+  { word: "I", time: offset + 92.40 },
+  { word: "love", time: offset + 92.65 },
+  { word: "you", time: offset + 93.10 },
+  { word: "In", time: offset + 94.60 },
+  { word: "other", time: offset + 94.95 },
+  { word: "words", time: offset + 95.40 },
+  { word: "I", time: offset + 96.00 },
+  { word: "love", time: offset + 96.25 },
+  { word: "you", time: offset + 96.70 }
+]
+
+
+
+
+    const lyricsContainer = document.getElementById("lyrics");
+    lyricsData.forEach((w, i) => {
+      const span = document.createElement("span");
+      span.textContent = w.word;
+      span.classList.add("word");
+      span.id = "word-" + i;
+      lyricsContainer.appendChild(span);
+    });
+
+    const audio = document.getElementById("audio");
+    const startBtn = document.getElementById("startBtn");
+    const micBtn = document.getElementById("micBtn");
+    const micStatus = document.getElementById("micStatus");
+    const pitchInfo = document.getElementById("pitchInfo");
+    const fontFile = document.getElementById("fontFile");
+    const fontStatus = document.getElementById("fontStatus");
+    let currentIndex = 0;
+    let running = false;
+    let animationFrameId = null;
+    
+    // 麦克风和音高检测相关变量
+    let audioContext = null;
+    let analyser = null;
+    let microphone = null;
+    let dataArray = null;
+    let micActive = false;
+    let pitchDetectionId = null;
+    
+    // 字体相关变量
+    let customFontLoaded = false;
+    let customFontName = "CustomFont";
+    let currentPitch = null;
+    let variableFontAxes = null; // 可变字体的 axes 信息
+    let wordParameters = {}; // 存储每个词的最终参数值 { wordIndex: { wght: value, slnt: value, wdth: value } }
+
+    // 根据当前时间找到应该高亮的词索引
+    function findCurrentWordIndex(currentTime) {
+      for (let i = lyricsData.length - 1; i >= 0; i--) {
+        if (currentTime >= lyricsData[i].time) {
+          return i;
+        }
+      }
+      return -1; // 如果还没到第一个词的时间，返回-1
+    }
+
+    // 更新歌词高亮显示
+    function updateLyricsHighlight(index) {
+      // 将之前高亮的词保存最终参数并应用
+      document.querySelectorAll(".word.highlight").forEach(w => {
+        const wordIndex = parseInt(w.id.split('-')[1]);
+        // 保存当前词的最终参数值（如果正在检测音高）
+        if (customFontLoaded && currentPitch !== null && wordParameters[wordIndex]) {
+          // 参数已经在 updateVariableFontParameters 中实时保存了
+        }
+        w.classList.remove("highlight");
+      });
+      
+      if (index >= 0 && index < lyricsData.length) {
+        const word = document.getElementById("word-" + index);
+        word.classList.add("highlight");
+        
+        // 如果该词已有保存的参数，应用保存的参数
+        if (customFontLoaded && wordParameters[index]) {
+          applySavedParameters(index);
+        }
+        // 如果当前有检测到的音高，立即应用可变字体参数
+        else if (customFontLoaded && currentPitch) {
+          updateVariableFontParameters(index, currentPitch);
+        }
+      }
+      currentIndex = index + 1; // 设置为下一个要检查的索引
+    }
+
+    // 启动更新循环（自动高亮）
+    function startUpdate() {
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+      }
+      function update() {
+        if (!audio.paused && !audio.ended) {
+          const t = audio.currentTime;
+          if (currentIndex < lyricsData.length && t >= lyricsData[currentIndex].time) {
+            // 将之前高亮的词保存最终参数
+            document.querySelectorAll(".word.highlight").forEach(w => {
+              const wordIndex = parseInt(w.id.split('-')[1]);
+              // 参数已经在音高检测循环中实时保存了
+              w.classList.remove("highlight");
+            });
+            
+            const word = document.getElementById("word-" + currentIndex);
+            word.classList.add("highlight");
+            
+            // 如果该词已有保存的参数，应用保存的参数
+            if (customFontLoaded && wordParameters[currentIndex]) {
+              applySavedParameters(currentIndex);
+            }
+            // 如果当前有检测到的音高，立即应用可变字体参数
+            else if (customFontLoaded && currentPitch) {
+              updateVariableFontParameters(currentIndex, currentPitch);
+            }
+            
+            currentIndex++;
+          }
+          animationFrameId = requestAnimationFrame(update);
+        }
+      }
+      update();
+    }
+
+    startBtn.addEventListener("click", () => {
+      if (!running) {
+        running = true;
+        audio.currentTime = 0;
+        currentIndex = 0;
+        updateLyricsHighlight(-1); // 清除所有高亮
+        audio.play();
+        startUpdate();
+      }
+    });
+
+    // 当用户拖动进度条时，重新映射歌词
+    audio.addEventListener("seeked", () => {
+      if (running) {
+        const t = audio.currentTime;
+        const newIndex = findCurrentWordIndex(t);
+        updateLyricsHighlight(newIndex);
+        // 如果音频正在播放，重新启动更新循环
+        if (!audio.paused && !audio.ended) {
+          startUpdate();
+        }
+      }
+    });
+
+    // 当音频开始播放时，重新启动更新循环
+    audio.addEventListener("play", () => {
+      if (running) {
+        const t = audio.currentTime;
+        const newIndex = findCurrentWordIndex(t);
+        updateLyricsHighlight(newIndex);
+        startUpdate();
+      }
+    });
+
+    // 音高检测函数 - 使用自相关算法
+    function detectPitch(buffer, sampleRate) {
+      const minPeriod = Math.floor(sampleRate / 800); // 最高音调 (800Hz)
+      const maxPeriod = Math.floor(sampleRate / 80);  // 最低音调 (80Hz)
+      
+      let maxCorrelation = 0;
+      let bestPeriod = 0;
+      
+      // 自相关计算
+      for (let period = minPeriod; period < maxPeriod; period++) {
+        let correlation = 0;
+        for (let i = 0; i < buffer.length - period; i++) {
+          correlation += buffer[i] * buffer[i + period];
+        }
+        
+        if (correlation > maxCorrelation) {
+          maxCorrelation = correlation;
+          bestPeriod = period;
+        }
+      }
+      
+      if (bestPeriod > 0 && maxCorrelation > 0.3) {
+        const frequency = sampleRate / bestPeriod;
+        return frequency;
+      }
+      return null;
+    }
+
+    // 将频率转换为音符名称
+    function frequencyToNote(frequency) {
+      const A4 = 440;
+      const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const n = Math.round(12 * Math.log2(frequency / A4)) + 9;
+      const octave = Math.floor(n / 12);
+      const note = noteNames[n % 12];
+      return `${note}${octave}`;
+    }
+
+    // 将音高映射到可变字体参数值
+    function pitchToVariableFontValue(pitch, axisTag = 'wght') {
+      if (!pitch) {
+        // 默认值根据 axis 类型返回
+        if (axisTag === 'wght') return 400;
+        if (axisTag === 'slnt') return 0;
+        if (axisTag === 'wdth') return 100;
+        return 0;
+      }
+      
+      // 获取该 axis 的范围（如果已知）
+      let minValue, maxValue;
+      if (axisTag === 'wght') {
+        minValue = 100;
+        maxValue = 900;
+      } else if (axisTag === 'slnt') {
+        minValue = -12; // 通常 slant 范围是 -12 到 0
+        maxValue = 0;
+      } else if (axisTag === 'wdth') {
+        minValue = 50;
+        maxValue = 200;
+      } else {
+        minValue = 0;
+        maxValue = 100;
+      }
+      
+      // 将 80Hz - 800Hz 映射到参数范围
+      const minPitch = 80;
+      const maxPitch = 800;
+      const clampedPitch = Math.max(minPitch, Math.min(maxPitch, pitch));
+      
+      // 线性映射
+      const value = minValue + ((clampedPitch - minPitch) / (maxPitch - minPitch)) * (maxValue - minValue);
+      
+      return Math.round(value * 10) / 10; // 保留一位小数
+    }
+
+    // 更新可变字体参数（只更新高亮的词）
+    function updateVariableFontParameters(wordIndex, pitch) {
+      if (!customFontLoaded || wordIndex < 0) return;
+      
+      const word = document.getElementById("word-" + wordIndex);
+      if (!word) return;
+      
+      // 根据音高计算参数值
+      const params = {
+        wght: pitchToVariableFontValue(pitch, 'wght'),
+        // 未来可以添加 slnt 和 wdth
+        // slnt: pitchToVariableFontValue(pitch, 'slnt'),
+        // wdth: pitchToVariableFontValue(pitch, 'wdth')
+      };
+      
+      // 构建 font-variation-settings
+      const variationSettings = Object.entries(params)
+        .map(([tag, value]) => `"${tag}" ${value}`)
+        .join(', ');
+      
+      word.style.fontVariationSettings = variationSettings;
+      
+      // 保存当前参数值（实时更新）
+      if (!wordParameters[wordIndex]) {
+        wordParameters[wordIndex] = {};
+      }
+      Object.assign(wordParameters[wordIndex], params);
+    }
+
+    // 应用保存的参数值到词（用于恢复最终状态）
+    function applySavedParameters(wordIndex) {
+      if (!customFontLoaded || wordIndex < 0) return;
+      
+      const word = document.getElementById("word-" + wordIndex);
+      if (!word || !wordParameters[wordIndex]) return;
+      
+      const params = wordParameters[wordIndex];
+      const variationSettings = Object.entries(params)
+        .map(([tag, value]) => `"${tag}" ${value}`)
+        .join(', ');
+      
+      word.style.fontVariationSettings = variationSettings;
+    }
+
+    // 音高检测循环（高刷新率更新）
+    function detectPitchLoop() {
+      if (!micActive || !analyser) return;
+      
+      const bufferLength = analyser.frequencyBinCount;
+      if (!dataArray) {
+        dataArray = new Float32Array(bufferLength);
+      }
+      
+      analyser.getFloatTimeDomainData(dataArray);
+      
+      // 检测音高
+      const pitch = detectPitch(dataArray, audioContext.sampleRate);
+      currentPitch = pitch;
+      
+      if (pitch) {
+        const note = frequencyToNote(pitch);
+        pitchInfo.textContent = `检测到的音高: ${pitch.toFixed(2)} Hz (${note})`;
+        
+        // 如果已加载可变字体，根据音高实时更新高亮词的可变字体参数
+        if (customFontLoaded && running && !audio.paused) {
+          const highlightedWords = document.querySelectorAll(".word.highlight");
+          highlightedWords.forEach(word => {
+            const wordIndex = parseInt(word.id.split('-')[1]);
+            // 实时更新当前高亮词的参数
+            updateVariableFontParameters(wordIndex, pitch);
+          });
+        }
+      } else {
+        pitchInfo.textContent = '未检测到音高';
+      }
+      
+      // 高刷新率更新（使用 requestAnimationFrame）
+      pitchDetectionId = requestAnimationFrame(detectPitchLoop);
+    }
+
+    // 启用/禁用麦克风
+    micBtn.addEventListener("click", async () => {
+      try {
+        if (!micActive) {
+          // 请求麦克风权限
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          
+          // 创建音频上下文
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          analyser = audioContext.createAnalyser();
+          analyser.fftSize = 2048;
+          analyser.smoothingTimeConstant = 0.8;
+          
+          microphone = audioContext.createMediaStreamSource(stream);
+          microphone.connect(analyser);
+          
+          micActive = true;
+          micBtn.textContent = "关闭麦克风";
+          micStatus.textContent = "麦克风已启用";
+          micStatus.style.color = "#4ade80";
+          
+          // 开始音高检测
+          detectPitchLoop();
+        } else {
+          // 关闭麦克风
+          if (pitchDetectionId) {
+            cancelAnimationFrame(pitchDetectionId);
+          }
+          if (microphone && microphone.mediaStream) {
+            microphone.mediaStream.getTracks().forEach(track => track.stop());
+          }
+          if (audioContext) {
+            audioContext.close();
+          }
+          
+          micActive = false;
+          micBtn.textContent = "启用麦克风";
+          micStatus.textContent = "麦克风未启用";
+          micStatus.style.color = "";
+          pitchInfo.textContent = "";
+          
+          audioContext = null;
+          analyser = null;
+          microphone = null;
+          dataArray = null;
+        }
+      } catch (error) {
+        console.error("麦克风访问错误:", error);
+        micStatus.textContent = "无法访问麦克风: " + error.message;
+        micStatus.style.color = "#ef4444";
+      }
+    });
+
+    // 检测可变字体的 axes（参数）
+    async function detectVariableFontAxes(fontFace) {
+      try {
+        // 尝试读取字体文件的 axes 信息
+        // 注意：浏览器 API 可能不直接支持，这里使用一个简化的方法
+        // 实际应用中，可能需要使用 opentype.js 等库来解析字体文件
+        
+        // 常见的可变字体 axes
+        const commonAxes = ['wght', 'wdth', 'slnt', 'ital', 'opsz'];
+        variableFontAxes = {
+          wght: { min: 100, max: 900, default: 400 },
+          // 未来可以添加更多 axes
+          // wdth: { min: 50, max: 200, default: 100 },
+          // slnt: { min: -12, max: 0, default: 0 }
+        };
+        
+        return variableFontAxes;
+      } catch (error) {
+        console.warn("无法检测可变字体 axes，使用默认值:", error);
+        // 使用默认的 weight axis
+        variableFontAxes = {
+          wght: { min: 100, max: 900, default: 400 }
+        };
+        return variableFontAxes;
+      }
+    }
+
+    // 字体文件上传处理（支持可变字体）
+    fontFile.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const fileExtension = file.name.split('.').pop().toLowerCase();
+      const supportedFormats = ['ttf', 'otf', 'woff', 'woff2'];
+      
+      if (!supportedFormats.includes(fileExtension)) {
+        fontStatus.textContent = "不支持的字体格式，请上传 .ttf, .otf, .woff 或 .woff2 文件";
+        fontStatus.style.color = "#ef4444";
+        return;
+      }
+
+      try {
+        // 读取文件
+        const arrayBuffer = await file.arrayBuffer();
+        const blob = new Blob([arrayBuffer], { type: `font/${fileExtension}` });
+        const fontUrl = URL.createObjectURL(blob);
+
+        // 使用 FontFace API 加载字体
+        const fontFace = new FontFace(customFontName, `url(${fontUrl})`);
+        
+        await fontFace.load();
+        document.fonts.add(fontFace);
+
+        // 检测可变字体的 axes
+        await detectVariableFontAxes(fontFace);
+
+        // 应用字体到歌词
+        const lyricsContainer = document.getElementById("lyrics");
+        lyricsContainer.style.fontFamily = customFontName;
+        
+        // 重置所有词的参数
+        wordParameters = {};
+        lyricsData.forEach((_, i) => {
+          const word = document.getElementById("word-" + i);
+          if (word) {
+            word.style.fontVariationSettings = ''; // 清除之前的设置
+          }
+        });
+        
+        customFontLoaded = true;
+        const axesInfo = variableFontAxes ? Object.keys(variableFontAxes).join(', ') : 'wght';
+        fontStatus.textContent = `可变字体已加载: ${file.name} (axes: ${axesInfo})`;
+        fontStatus.style.color = "#4ade80";
+
+        // 如果当前有检测到的音高，立即应用可变字体参数
+        if (currentPitch && running) {
+          const highlightedWords = document.querySelectorAll(".word.highlight");
+          highlightedWords.forEach(word => {
+            const wordIndex = parseInt(word.id.split('-')[1]);
+            updateVariableFontParameters(wordIndex, currentPitch);
+          });
+        }
+
+      } catch (error) {
+        console.error("字体加载错误:", error);
+        fontStatus.textContent = "字体加载失败: " + error.message;
+        fontStatus.style.color = "#ef4444";
+        customFontLoaded = false;
+        variableFontAxes = null;
+      }
+    });
+  </script>
+</body>
+</html>
